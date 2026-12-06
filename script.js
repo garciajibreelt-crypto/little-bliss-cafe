@@ -5,6 +5,7 @@ const STORE = {
   users: "littleBlissUsers",
   orders: "littleBlissOrders",
   products: "littleBlissProducts",
+  gallery: "littleBlissGallery",
   cart: "littleBlissCart",
   session: "littleBlissSession",
 };
@@ -104,6 +105,7 @@ let products = (
   JSON.parse(localStorage.getItem(STORE.products) || "null") || starterProducts
 ).map(normalizeProduct);
 let cart = JSON.parse(localStorage.getItem(STORE.cart) || "[]");
+let galleryPhotos = JSON.parse(localStorage.getItem(STORE.gallery) || "[]");
 let currentUser = JSON.parse(sessionStorage.getItem(STORE.session) || "null");
 let loginMode = "customer";
 const getUsers = () => JSON.parse(localStorage.getItem(STORE.users) || "[]");
@@ -400,8 +402,8 @@ $("#loginForm").onsubmit = (e) => {
   const password = String(fd.get("password"));
   if (loginMode === "admin") {
     if (
-      email === "admin@littlebliss.local" &&
-      password === "LittleBlissAdmin123"
+      email === "admin@gmail.com" &&
+      password === "admin123"
     ) {
       currentUser = { name: "Administrator", email, role: "admin" };
       sessionStorage.setItem(STORE.session, JSON.stringify(currentUser));
@@ -468,6 +470,107 @@ function signOut() {
   updateHeader();
   toast("You are logged out.");
 }
+let activeGalleryIndex = 0;
+let galleryTouchStartX = 0;
+function renderGallery() {
+  const grid = $("#galleryGrid");
+  if (!grid) return;
+  const count = galleryPhotos.length;
+  const cover = count ? galleryPhotos[0] : null;
+  grid.innerHTML = `
+    <button class="gallery-entry" id="openPhotoViewer" type="button" aria-label="Open photo gallery with ${count} photos">
+      <span class="gallery-entry-art">
+        ${cover ? `<img src="${cover.image}" alt="">` : `<span class="gallery-entry-placeholder"><b>LB</b></span>`}
+        <span class="gallery-entry-shade"></span>
+        <span class="gallery-entry-copy"><small>THE LITTLE BLISS FEELING</small><strong>Moments worth <em>savoring.</em></strong><span class="gallery-entry-cta">Explore the gallery <b>↗</b></span></span>
+        <span class="gallery-entry-count">${count} ${count === 1 ? "PHOTO" : "PHOTOS"}</span>
+      </span>
+    </button>`;
+  $("#openPhotoViewer")?.addEventListener("click", openPhotoViewer);
+}
+function openPhotoViewer() {
+  if (!galleryPhotos.length) { toast("Gallery photos will appear here soon."); return; }
+  activeGalleryIndex = 0;
+  renderViewerPhoto();
+  const viewer = $("#photoViewer");
+  viewer.classList.add("visible");
+  viewer.setAttribute("aria-hidden", "false");
+  document.body.classList.add("viewer-open");
+  $("#viewerClose").focus();
+}
+function closePhotoViewer() {
+  const viewer = $("#photoViewer");
+  viewer.classList.remove("visible");
+  viewer.setAttribute("aria-hidden", "true");
+  document.body.classList.remove("viewer-open");
+}
+function renderViewerPhoto(direction = 0) {
+  const photo = galleryPhotos[activeGalleryIndex];
+  if (!photo) return;
+  const image = $("#viewerImage");
+  image.classList.remove("photo-enter", "photo-slide-next", "photo-slide-prev");
+  image.src = photo.image;
+  image.alt = photo.title || "Little Bliss café moment";
+  $("#viewerCaption").textContent = photo.title || "A little bliss in every bite.";
+  $("#viewerCounter").textContent = `${activeGalleryIndex + 1} / ${galleryPhotos.length}`;
+  $("#viewerDots").innerHTML = galleryPhotos.map((_, i) => `<button type="button" class="viewer-dot ${i === activeGalleryIndex ? "active" : ""}" data-viewer-index="${i}" aria-label="Go to photo ${i + 1}"></button>`).join("");
+  $("#viewerDots").querySelectorAll("[data-viewer-index]").forEach((dot) => dot.addEventListener("click", () => {
+    activeGalleryIndex = Number(dot.dataset.viewerIndex); renderViewerPhoto();
+  }));
+  $("#viewerPrev").disabled = galleryPhotos.length < 2;
+  $("#viewerNext").disabled = galleryPhotos.length < 2;
+  requestAnimationFrame(() => {
+    if (direction > 0) image.classList.add("photo-slide-next");
+    else if (direction < 0) image.classList.add("photo-slide-prev");
+    else image.classList.add("photo-enter");
+  });
+}
+function stepViewer(direction) {
+  if (galleryPhotos.length < 2) return;
+  activeGalleryIndex = (activeGalleryIndex + direction + galleryPhotos.length) % galleryPhotos.length;
+  renderViewerPhoto();
+}
+$("#viewerClose")?.addEventListener("click", closePhotoViewer);
+$("#viewerPrev")?.addEventListener("click", () => stepViewer(-1));
+$("#viewerNext")?.addEventListener("click", () => stepViewer(1));
+$("#photoViewer")?.addEventListener("click", (event) => { if (event.target.id === "photoViewer") closePhotoViewer(); });
+$("#viewerStage")?.addEventListener("touchstart", (event) => { galleryTouchStartX = event.changedTouches[0].screenX; }, { passive: true });
+$("#viewerStage")?.addEventListener("touchend", (event) => {
+  const delta = event.changedTouches[0].screenX - galleryTouchStartX;
+  if (Math.abs(delta) > 45) stepViewer(delta < 0 ? 1 : -1);
+  galleryTouchStartX = 0;
+}, { passive: true });
+document.addEventListener("keydown", (event) => {
+  if (!$("#photoViewer")?.classList.contains("visible")) return;
+  if (event.key === "Escape") closePhotoViewer();
+  if (event.key === "ArrowLeft") stepViewer(-1);
+  if (event.key === "ArrowRight") stepViewer(1);
+});
+function saveGallery() {
+  localStorage.setItem(STORE.gallery, JSON.stringify(galleryPhotos));
+  renderGallery();
+}
+function compressGalleryImage(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = reject;
+    reader.onload = () => {
+      const image = new Image();
+      image.onerror = reject;
+      image.onload = () => {
+        const maxWidth = 1500;
+        const scale = Math.min(1, maxWidth / image.width);
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(image.width * scale);
+        canvas.height = Math.round(image.height * scale);
+        canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", 0.82));
+      };
+      image.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
 function renderCustomer() {
   const orders = getOrders().filter((o) => o.email === currentUser.email);
   $("#accountTitle").textContent = "Hello, " + currentUser.name + ".";
@@ -480,7 +583,7 @@ function renderAdmin() {
   const users = getUsers();
   $("#accountTitle").textContent = "Administrator dashboard.";
   $("#accountContent").innerHTML =
-    `<div class="admin-top"><div><b>Welcome, Administrator</b><small>Manage the menu and view demo orders.</small></div><button class="small-button" id="signOut">Log out</button></div><div class="admin-stats"><div><small>Menu items</small><b>${products.length}</b></div><div><small>Customer accounts</small><b>${users.length}</b></div><div><small>Total orders</small><b>${orders.length}</b></div><div><small>Demo sales</small><b>${money(orders.reduce((s, o) => s + o.total, 0))}</b></div></div><div class="admin-tabs"><button class="active" data-admin-tab="products">Menu products</button><button data-admin-tab="orders">Orders</button><button data-admin-tab="customers">Customers</button></div><div id="adminPanel"></div>`;
+    `<div class="admin-top"><div><b>Welcome, Administrator</b><small>Manage the menu and view demo orders.</small></div><button class="small-button" id="signOut">Log out</button></div><div class="admin-stats"><div><small>Menu items</small><b>${products.length}</b></div><div><small>Customer accounts</small><b>${users.length}</b></div><div><small>Total orders</small><b>${orders.length}</b></div><div><small>Demo sales</small><b>${money(orders.reduce((s, o) => s + o.total, 0))}</b></div></div><div class="admin-tabs"><button class="active" data-admin-tab="products">Menu products</button><button data-admin-tab="gallery">Gallery</button><button data-admin-tab="orders">Orders</button><button data-admin-tab="customers">Customers</button></div><div id="adminPanel"></div>`;
   $("#signOut").onclick = signOut;
   $$("[data-admin-tab]").forEach(
     (b) =>
@@ -533,6 +636,48 @@ function renderAdminPanel(tab) {
     $$("[data-edit]").forEach(
       (b) => (b.onclick = () => showProductEditor(+b.dataset.edit)),
     );
+  }
+  if (tab === "gallery") {
+    panel.innerHTML = `<div class="admin-panel-heading"><h3>Gallery photos</h3><span class="gallery-count">${galleryPhotos.length} uploaded</span></div>
+      <p class="admin-help">Upload café photos from your device. New photos will appear on the public gallery automatically.</p>
+      <form class="gallery-upload-form" id="galleryUploadForm">
+        <label>Choose picture<input type="file" name="galleryImage" accept="image/*" required></label>
+        <label>Photo caption<input type="text" name="galleryTitle" maxlength="55" placeholder="e.g. Coffee moments" required></label>
+        <button class="button" type="submit">Upload picture</button>
+        <p class="form-message" id="galleryUploadMessage"></p>
+      </form>
+      <div class="admin-gallery-list">${galleryPhotos.length ? galleryPhotos.map((photo, index) => `<div class="admin-gallery-row"><img src="${photo.image}" alt=""><span><b>${safe(photo.title)}</b><small>Gallery photo</small></span><button class="small-button danger" data-gallery-delete="${index}">Delete</button></div>`).join("") : '<p class="empty-message">No gallery photos yet. Upload your first picture above.</p>'}</div>`;
+    $("#galleryUploadForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const form = e.currentTarget;
+      const file = form.elements.galleryImage.files[0];
+      if (!file || !file.type.startsWith("image/")) {
+        $("#galleryUploadMessage").textContent = "Please choose an image file.";
+        return;
+      }
+      const submit = form.querySelector('button[type="submit"]');
+      submit.disabled = true;
+      submit.textContent = "Uploading...";
+      try {
+        const image = await compressGalleryImage(file);
+        galleryPhotos.push({ id: Date.now(), title: form.elements.galleryTitle.value.trim(), image });
+        saveGallery();
+        renderAdminPanel("gallery");
+        toast("Gallery picture uploaded.");
+      } catch (error) {
+        $("#galleryUploadMessage").textContent = "The picture could not be uploaded. Please try another image.";
+        submit.disabled = false;
+        submit.textContent = "Upload picture";
+      }
+    };
+    $$('[data-gallery-delete]').forEach((button) => button.onclick = () => {
+      const index = Number(button.dataset.galleryDelete);
+      if (confirm("Delete this gallery picture?")) {
+        galleryPhotos.splice(index, 1);
+        saveGallery();
+        renderAdminPanel("gallery");
+      }
+    });
   }
   if (tab === "orders") {
     const orders = getOrders();
@@ -672,11 +817,12 @@ $("#openLogin").addEventListener("click", () => {
 });
 renderCategories();
 renderMenu();
+renderGallery();
 renderCartCount();
 updateHeader();
 
 
-const CONTACT_EMAIL = "trillesnicole8@gmail.com";
+const CONTACT_EMAIL = "taopoaprilanne@gmail.com";
 const MESSENGER_PAGE = "https://m.me/Littlebliss2021";
 $("#inquiryForm")?.addEventListener("submit", (e) => {
   e.preventDefault();
@@ -693,10 +839,7 @@ $("#inquiryForm")?.addEventListener("submit", (e) => {
         "Error.";
       return;
     }
-    window.open(MESSENGER_PAGE, "_blank", "noopener,noreferrer");
-    $("#inquiryMessage").textContent =
-      "Messenger opened. Copy your message below and send it in the chat:\n" +
-      body;
+    window.location.href = MESSENGER_PAGE;
   } else {
     if (CONTACT_EMAIL.includes("put-your-email-here")) {
       $("#inquiryMessage").textContent =

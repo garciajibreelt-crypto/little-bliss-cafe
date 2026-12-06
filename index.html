@@ -17,7 +17,7 @@
 
 <body>
   <header class="topbar">
-    <a class="brand" href="#home"><span class="brand-mark">LB</span><span><b>Little Bliss</b><small>Cakes &
+    <a class="brand" href="#home"><img class="brand-mark" src="little-bliss-logo.png" alt="Little Bliss LB logo"><span><b>Little Bliss</b><small>Cakes &
           Coffee</small></span></a>
     <button class="mobile-menu" id="mobileMenu" aria-label="Toggle navigation">☰</button>
     <nav id="mainNav"><a href="#home">Home</a><a href="#about">About</a><a href="#menu">Menu</a><a
@@ -99,17 +99,7 @@
     </section>
 
     <section class="gallery-section section" id="gallery">
-      <div class="section-heading">
-        <div><span class="eyebrow">THE LITTLE BLISS FEELING</span>
-          <h2>Moments worth <em>savoring.</em></h2>
-        </div>
-        <p></p>
-      </div>
-      <div class="gallery-grid">
-        <div class="gallery-tile gallery-one"><span>COFFEE MOMENTS</span></div>
-        <div class="gallery-tile gallery-two"><span>SWEET LITTLE TREATS</span></div>
-        <div class="gallery-tile gallery-three"><span>MADE TO SHARE</span></div>
-      </div>
+      <div class="gallery-grid" id="galleryGrid" aria-label="Open the Little Bliss photo gallery"></div>
     </section>
 
     <section class="faq-section section" id="faqs">
@@ -166,13 +156,13 @@
       </div>
     </section>
   </main>
-  <footer><a class="brand" href="#home"><span class="brand-mark">LB</span><span><b>Little Bliss</b><small>Cakes &
+  <footer><a class="brand" href="#home"><img class="brand-mark" src="little-bliss-logo.png" alt="Little Bliss LB logo"><span><b>Little Bliss</b><small>Cakes &
           Coffee</small></span></a><span>© <span id="year"></span> Little Bliss Cakes & Coffee. Made with love.</span><a
       href="#home">Back to top ↑</a></footer>
 
   <div class="overlay" id="loginOverlay">
     <section class="dialog"><button class="close" data-close="loginOverlay">×</button>
-      <div class="dialog-mark">LB</div><span class="eyebrow">WELCOME TO LITTLE BLISS</span>
+      <img class="dialog-mark" src="little-bliss-logo.png" alt="Little Bliss LB logo"><span class="eyebrow">WELCOME TO LITTLE BLISS</span>
       <h2 id="loginTitle">Welcome back.</h2>
       <p id="loginDescription">Log in to keep track of your orders.</p>
       <div class="login-tabs"><button class="selected" data-mode="customer">Customer</button><button
@@ -209,6 +199,19 @@
       <h2 id="accountTitle">My account.</h2>
       <div id="accountContent"></div>
     </section>
+  </div>
+  <div class="photo-viewer" id="photoViewer" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Little Bliss photo gallery">
+    <button class="viewer-close" id="viewerClose" type="button" aria-label="Close gallery">×</button>
+    <div class="viewer-shell">
+      <div class="viewer-topline"><span class="eyebrow">LITTLE BLISS MOMENTS</span><span class="viewer-counter" id="viewerCounter">0 / 0</span></div>
+      <div class="viewer-stage" id="viewerStage">
+        <button class="viewer-arrow viewer-prev" id="viewerPrev" type="button" aria-label="Previous photo">‹</button>
+        <img id="viewerImage" src="" alt="Little Bliss gallery photo">
+        <button class="viewer-arrow viewer-next" id="viewerNext" type="button" aria-label="Next photo">›</button>
+      </div>
+      <p class="viewer-caption" id="viewerCaption"></p>
+      <div class="viewer-dots" id="viewerDots" aria-label="Photo position"></div>
+    </div>
   </div>
   <div class="toast" id="toast"></div>
   <script src="script.js"></script>
