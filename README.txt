@@ -1,4 +1,4 @@
 
 DEMO ADMIN LOGIN
-Email: admin@littlebliss.local
-Password: LittleBlissAdmin123
+Email: admin@gmail.com
+Password: admin123
